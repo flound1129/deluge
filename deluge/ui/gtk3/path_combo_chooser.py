@@ -536,6 +536,12 @@ class PathChooserPopup:
         # Entry is not yet visible
         if not self.path_entry.get_realized():
             return
+        # Without a parent, Wayland cannot map the popup and the input grab
+        # keeps failing, leaving the UI unresponsive.
+        toplevel = self.path_entry.get_toplevel()
+        if toplevel.is_toplevel():
+            self.popup_window.set_transient_for(toplevel)
+            self.popup_window.set_attached_to(self.path_entry)
         self.set_window_position_and_size()
 
     def popdown(self):
@@ -544,6 +550,7 @@ class PathChooserPopup:
         if not self.path_entry.get_realized():
             return
         self.popup_window.grab_remove()
+        self.popup_window.get_display().get_default_seat().ungrab()
         self.popup_window.hide()
 
     def is_popped_up(self):
@@ -670,15 +677,23 @@ class PathChooserPopup:
     def popup_grab_window(self):
         window = self.popup_window.get_window()
         seat = window.get_display().get_default_seat()
-        result = seat.grab(
-            window,
-            Gdk.SeatCapabilities.ALL,
-            True,
-            None,
-            None,
-            None,
+        status = seat.grab(
+            window, Gdk.SeatCapabilities.ALL, True, None, None, None, None
         )
-        return result == Gdk.GrabStatus.SUCCESS
+        return status == Gdk.GrabStatus.SUCCESS
+
+    def regrab_popup_window(self):
+        """Regain the input grab if another widget took it, e.g. a context menu.
+
+        Grabbing on Wayland triggers a new focus-out event, so only grab again
+        when the keyboard is not already grabbed, otherwise this loops forever.
+        """
+        if not self.is_popped_up():
+            return
+        display = self.popup_window.get_display()
+        keyboard = display.get_default_seat().get_keyboard()
+        if not display.device_is_grabbed(keyboard):
+            self.popup_grab_window()
 
     def set_entry_value(self, path, popdown=False):
         """
@@ -799,7 +814,7 @@ class StoredValuesPopup(StoredValuesList, PathChooserPopup):
         Popup sometimes loses the focus to the text entry, e.g. when right click
         shows a popup menu on a row. This regains the focus.
         """
-        self.popup_grab_window()
+        self.regrab_popup_window()
         return True
 
     def on_scroll_event(self, widget, event):
@@ -937,7 +952,7 @@ class PathCompletionPopup(CompletionList, PathChooserPopup):
         Popup sometimes loses the focus to the text entry, e.g. when right click
         shows a popup menu on a row. This regains the focus.
         """
-        self.popup_grab_window()
+        self.regrab_popup_window()
         return True
 
     def on_scroll_event(self, widget, event):

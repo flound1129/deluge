@@ -80,6 +80,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Fix the Files tab caching the file list of every torrent ever viewed. The cache is now bounded and cleared on disconnect.
 - Fix `SessionProxy` retaining per-torrent status key timestamps after disconnect.
 - Fix the sidebar filter tree keeping a row for every filter value ever seen. Transient values such as tracker hosts are now removed rather than hidden.
+- Fix UI freeze on Wayland when opening the path chooser completion or stored paths popups.
 
 ## 2.2.0 (2025-04-28)
 
