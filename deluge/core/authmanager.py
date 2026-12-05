@@ -163,11 +163,13 @@ class AuthManager(component.Component):
 
         try:
             return check_password_hash(stored_password, password)
-        except InvalidHashError as ex:
+        except InvalidHashError:
+            # The unparsed value is not logged: for an entry predating password
+            # hashing it is the user's password.
             log.warning(
-                'Invalid hash method in password for user %s: %s Falling back to plaintext validation.',
+                'Invalid password hash for user %s.'
+                ' Falling back to plaintext validation.',
                 username,
-                ex.method,
             )
             return hmac.compare_digest(
                 stored_password.encode('utf8'), (password or '').encode('utf8')
