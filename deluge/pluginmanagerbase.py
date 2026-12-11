@@ -24,6 +24,7 @@ from twisted.python.failure import Failure
 import deluge.common
 import deluge.component as component
 import deluge.configmanager
+from deluge.decorators import DelugeDeprecationWarning
 
 log = logging.getLogger(__name__)
 
@@ -414,7 +415,7 @@ class PluginManagerBase:
 
                 warnings.warn_explicit(
                     DEPRECATION_WARNING % name,
-                    DeprecationWarning,
+                    DelugeDeprecationWarning,
                     instance.__module__,
                     0,
                 )
