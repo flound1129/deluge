@@ -124,20 +124,28 @@ class SquallTransferProtocol(Protocol):
             log.warning(
                 'This version of Squall cannot communicate with the sender of this data.'
             )
-            self._message_length = 0
-            self._buffer = b''
+            # The stream can't be framed after a bad header, so later bytes
+            # would only be read as more bad headers.
+            self._drop_connection()
             return
 
-        if self._message_length > self.max_message_size():
+        if self._message_length == 0:
+            log.warning('Dropping connection: received an empty message.')
+            self._drop_connection()
+        elif self._message_length > self.max_message_size():
             log.warning(
                 'Dropping connection: message of %d bytes exceeds the %d byte limit.',
                 self._message_length,
                 self.max_message_size(),
             )
-            self._dropped = True
-            self._message_length = 0
-            self._buffer = b''
-            self.transport.loseConnection()
+            self._drop_connection()
+
+    def _drop_connection(self):
+        """Discards buffered data, ignores later data and closes the connection."""
+        self._dropped = True
+        self._message_length = 0
+        self._buffer = b''
+        self.transport.loseConnection()
 
     def _handle_complete_message(self, data):
         """

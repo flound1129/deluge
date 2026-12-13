@@ -9,6 +9,7 @@
 import base64
 import struct
 import zlib
+from unittest.mock import patch
 
 import pytest
 import rencode
@@ -164,6 +165,25 @@ class TestSquallTransferProtocol:
         assert len(self.transfer.get_messages_in()) == 0
         assert self.transfer._message_length == 0
         assert len(self.transfer._buffer) == 0
+        assert self.transfer.lost_connection
+
+    def test_receive_bad_header_drops_connection(self):
+        header = struct.pack(MESSAGE_HEADER_FORMAT, PROTOCOL_VERSION + 1, 10)
+        self.transfer.dataReceived(header + b'x' * 10)
+        assert self.transfer.lost_connection
+        # Data after the drop is ignored.
+        self.transfer.dataReceived(
+            base64.b64decode(self.msg1_expected_compressed_base64)
+        )
+        assert self.transfer.get_messages_in() == []
+
+    def test_receive_empty_message_drops_connection(self):
+        header = struct.pack(MESSAGE_HEADER_FORMAT, PROTOCOL_VERSION, 0)
+        with patch.object(self.transfer, '_handle_complete_message') as decode:
+            self.transfer.dataReceived(header * 3)
+        decode.assert_not_called()
+        assert self.transfer.lost_connection
+        assert self.transfer._buffer == b''
 
     def test_receive_two_concatenated_messages(self):
         """
