@@ -80,6 +80,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Fix a torrent that could never be removed when libtorrent had already dropped its handle. (#516)
 - Fix version comparison of dev builds that carry a local version, such as Squall's.
 - Fix the creation date of new torrents being shifted by the local UTC offset.
+- Python warnings now go to the log instead of stderr, which is lost under systemd. Squall's own deprecation warnings are shown; library deprecations stay hidden.
 - When a plugin is installed in more than one version, use the newest. Before, the first one found was used, so a newer plugin in the user plugin dir lost to the bundled one.
 
 ### UI library
