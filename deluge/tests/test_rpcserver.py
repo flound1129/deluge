@@ -300,6 +300,22 @@ class TestRPCServer(BaseTestCase):
         )
         assert self.protocol.max_message_size() == rpcserver.MAX_MESSAGE_SIZE
 
+    def test_login_message_fits_before_login(self):
+        """A login with a long password is under the pre-login limit."""
+        from deluge.common import get_version
+        from deluge.ui.client import DelugeRPCRequest
+
+        request = DelugeRPCRequest()
+        request.request_id = 1
+        request.method = 'daemon.login'
+        request.args = ('user' * 16, 'p' * 1024)
+        request.kwargs = {'client_version': get_version()}
+        body = rencode.dumps((request.format_message(),))
+        limit = rpcserver.MAX_UNAUTHENTICATED_MESSAGE_SIZE
+        assert limit == 4 * 1024
+        assert len(body) < limit
+        assert len(zlib.compress(body)) < limit
+
     def test_set_event_interest_rejects_invalid_names(self):
         """S04: event interest must be a list of event names."""
         self.protocol.dispatch(

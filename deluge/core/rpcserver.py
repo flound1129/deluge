@@ -44,8 +44,10 @@ RPC_RESPONSE = 1
 RPC_ERROR = 2
 RPC_EVENT = 3
 
-# daemon.info and daemon.login requests are tiny.
-MAX_UNAUTHENTICATED_MESSAGE_SIZE = 64 * 1024
+# daemon.info and daemon.login requests are tiny: a login with a 1024 character
+# password is about 1.1 KiB. The limit applies to the compressed message and to
+# its decompressed body.
+MAX_UNAUTHENTICATED_MESSAGE_SIZE = 4 * 1024
 # Seconds a client has to log in after it connects. Clients log in at once, or
 # ask for daemon.info and disconnect.
 LOGIN_TIMEOUT = 60

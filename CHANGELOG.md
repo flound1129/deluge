@@ -20,7 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Web UI: set `HttpOnly`, `SameSite=Lax` and (over HTTPS) `Secure` on the session cookie, compare the password hash in constant time, and ignore an `X-Deluge-Base` header with unsafe characters.
 - Web UI: reject an expired session cookie on each request, start the session cleaner with the web server (it never ran), and end all other sessions when the password changes.
 - Web UI: do not write JSON request params to the debug log, because they can contain passwords. Keep `upload_plugin` file names inside the plugins dir.
-- Daemon: limit RPC message size (64 KiB before login, 256 MiB after) and decompressed size, so a client cannot exhaust memory with a large message or a zlib bomb.
+- Daemon: limit RPC message size (4 KiB before login, 256 MiB after) and decompressed size, so a client cannot exhaust memory with a large message or a zlib bomb.
 - Daemon: ignore `daemon.set_event_interest` before login. It could stop all event delivery. Event names must be strings; each session stores a name once, up to 256 names. A recipient that fails no longer stops delivery to other clients or to local event handlers.
 - Daemon: keep `upload_plugin` file names and `.torrent` copies inside their directories.
 - Docs: the RPC reference now tells what daemon accounts can do. A torrent that is not shared is only hidden from the torrent lists of other accounts. Any account that knows its ID can read, change or remove it, and torrent events go to all clients. This is not changed.
@@ -34,7 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - HTTP downloads stop when no data arrives for 60 seconds, and write no partial file. Before, a server that stopped sending kept the download open with no end.
 - Daemon: decode RPC requests with the pure-Python rencode decoder. The C decoder has no nesting limit, so one message of about 100 bytes, sent before login, with 65,000 nested lists crashed `squalld` (segmentation fault). Now the message is refused and the daemon continues.
 - Daemon: close a connection that does not log in within 60 seconds.
-- Daemon: close an RPC connection that sends a message header with the wrong protocol version or an empty message. Before, the daemon kept reading and logged a warning for each bad header.
+- Daemon and UI clients: close an RPC connection that sends a message header with the wrong protocol version or an empty message. Before, the receiver kept reading and logged a warning for each bad header.
 - Daemon: replace `daemon.pkey` instead of opening it, so a symlink there no longer gets the private key written to, and its mode changed on, the link's target.
 - Daemon: do not log a stored password that is not a hash. For an `auth` entry from before password hashing, every login wrote the user's password to the daemon log. (#522)
 - Daemon: generate the localclient password with `secrets` and compare plaintext passwords in constant time.
