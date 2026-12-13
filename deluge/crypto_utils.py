@@ -125,22 +125,28 @@ def generate_ssl_keys():
 
     # Write out files
     ssl_dir = deluge.configmanager.get_config_dir('ssl')
-    # Create the key file as owner-only so the key is never readable under the umask.
-    with open(
-        os.path.join(ssl_dir, 'daemon.pkey'),
-        'wb',
-        opener=lambda path, flags: os.open(path, flags, stat.S_IREAD | stat.S_IWRITE),
-    ) as _file:
-        os.chmod(_file.fileno(), stat.S_IREAD | stat.S_IWRITE)
-        _file.write(
-            pkey.private_bytes(
-                serialization.Encoding.PEM,
-                serialization.PrivateFormat.PKCS8,
-                serialization.NoEncryption(),
-            )
+    files = {
+        'daemon.pkey': pkey.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        ),
+        'daemon.cert': cert.public_bytes(serialization.Encoding.PEM),
+    }
+    for name, data in files.items():
+        path = os.path.join(ssl_dir, name)
+        # Remove what is there, a symlink included, and create a new file, so
+        # the key is never written through a link or into a file others can read.
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            pass
+        fd = os.open(
+            path,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0),
+            stat.S_IREAD | stat.S_IWRITE,
         )
-    with open(os.path.join(ssl_dir, 'daemon.cert'), 'wb') as _file:
-        _file.write(cert.public_bytes(serialization.Encoding.PEM))
-    # Make the files only readable by this user
-    for f in ('daemon.pkey', 'daemon.cert'):
-        os.chmod(os.path.join(ssl_dir, f), stat.S_IREAD | stat.S_IWRITE)
+        with os.fdopen(fd, 'wb') as _file:
+            # Owner-only independent of the umask.
+            os.chmod(_file.fileno(), stat.S_IREAD | stat.S_IWRITE)
+            _file.write(data)
