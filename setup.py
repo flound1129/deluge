@@ -192,10 +192,10 @@ class BuildTranslations(Command):
 
         intltool_merge = 'intltool-merge'
         if not windows_check() and which(intltool_merge):
-            intltool_merge_opts = '--utf8 --quiet'
             for data_file in (desktop_data, metainfo_data):
                 # creates the translated file from .in file.
                 in_file = data_file + '.in'
+                intltool_merge_opts = '--utf8 --quiet'
                 if 'xml' in data_file:
                     intltool_merge_opts += ' --xml-style'
                 elif 'desktop' in data_file:
@@ -210,9 +210,9 @@ class BuildTranslations(Command):
                 )
 
         print('Compiling po files from %s...' % po_dir)
+        upto_date = False
         for path, names, filenames in os.walk(po_dir):
             for f in filenames:
-                upto_date = False
                 if f.endswith('.po'):
                     lang = f[: len(f) - 3]
                     src = os.path.join(path, f)

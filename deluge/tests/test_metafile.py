@@ -6,6 +6,7 @@
 
 import os
 import tempfile
+import time
 
 import pytest
 
@@ -110,3 +111,15 @@ class TestMetafile:
 
         assert our_info == lt_info
         assert our_piece_layers == lt_piece_layers
+
+
+@pytest.mark.skipif(not hasattr(time, 'tzset'), reason='needs time.tzset')
+def test_gmtime_is_unix_time(monkeypatch):
+    """The creation date is Unix time, not shifted by the local UTC offset."""
+    monkeypatch.setenv('TZ', 'EST+05EDT,M3.2.0,M11.1.0')
+    time.tzset()
+    try:
+        assert abs(metafile.gmtime() - time.time()) < 60
+    finally:
+        monkeypatch.undo()
+        time.tzset()

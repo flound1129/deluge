@@ -4,8 +4,12 @@
 # See LICENSE for more details.
 #
 import os.path
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
+from twisted.python.failure import Failure
+from twisted.web.error import Error as WebError
 
 import deluge.component as component
 import deluge.ui.tracker_icons
@@ -70,3 +74,26 @@ class TestTrackerIcons(BaseTestCase):
         result = await self.icons.fetch('deluge.example.com')
         assert not result
         assert not os.path.isfile(mock_mkstemp[1])
+
+
+@pytest.mark.parametrize(
+    ('status', 'retried'), [(404, True), (403, True), (500, False)]
+)
+def test_download_icon_fail_tries_next_icon(status, retried):
+    """A 404 or 403 for one icon moves on to the next icon; other errors give no icon."""
+    icons = SimpleNamespace(
+        download_icon=Mock(return_value='next'), icons={None: 'no icon'}
+    )
+    remaining = [('http://example.com/b.png', 'image/png')]
+    failure = Failure(WebError(status))
+
+    result = TrackerIcons.on_download_icon_fail(
+        icons, failure, 'example.com', remaining
+    )
+
+    if retried:
+        assert result == 'next'
+        icons.download_icon.assert_called_once_with(remaining, 'example.com')
+    else:
+        assert result == 'no icon'
+        icons.download_icon.assert_not_called()
