@@ -34,6 +34,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - HTTP downloads stop when no data arrives for 60 seconds, and write no partial file. Before, a server that stopped sending kept the download open with no end.
 - Daemon: decode RPC requests with the pure-Python rencode decoder. The C decoder has no nesting limit, so one message of about 100 bytes, sent before login, with 65,000 nested lists crashed `squalld` (segmentation fault). Now the message is refused and the daemon continues.
 - Daemon: close a connection that does not log in within 60 seconds.
+- Daemon: close an RPC connection that sends a message header with the wrong protocol version or an empty message. Before, the daemon kept reading and logged a warning for each bad header.
+- Daemon: replace `daemon.pkey` instead of opening it, so a symlink there no longer gets the private key written to, and its mode changed on, the link's target.
 - Daemon: do not log a stored password that is not a hash. For an `auth` entry from before password hashing, every login wrote the user's password to the daemon log. (#522)
 - Daemon: generate the localclient password with `secrets` and compare plaintext passwords in constant time.
 - UI clients: pin each daemon's self-signed TLS certificate on first use and refuse a changed certificate before sending RPC data or a password. Removing the last saved entry for a host and port resets its pin. The first connection remains vulnerable to interception unless its fingerprint is verified out of band.
@@ -55,6 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - CI: the deb workflow runs the test suite and only publishes a release when it passes. The test job limit is 30 minutes.
 - The debs no longer depend on the system `python3-libtorrent`. The venv bundles the libtorrent wheel.
 - `client.start_daemon` runs `squalld`, not `deluged`.
+- Translations with non-ASCII source strings no longer compile to an unreadable `.mo` file, and the metainfo file is no longer merged with the desktop-file style.
 
 ### Removed
 
@@ -76,18 +79,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Fix alerts staying paused for good after a torrent fails to be added to the session. (#521)
 - Fix a torrent that could never be removed when libtorrent had already dropped its handle. (#516)
 - Fix version comparison of dev builds that carry a local version, such as Squall's.
+- Fix the creation date of new torrents being shifted by the local UTC offset.
 
 ### UI library
 
 #### Fixed
 
 - Close the previous daemon connection when the client connects to a daemon. The old connection stayed open and kept receiving daemon events. (#534)
+- Tracker icons: when one icon gives a 404 or 403, try the next icon on the page. This fallback never ran.
 
 ### Console UI
 
 #### Fixed
 
 - Fix `pause *` and `resume *` hanging after they are done. (#513)
+- Fix the torrent-finished bell raising an error instead of ringing.
 
 ### GTK UI
 
