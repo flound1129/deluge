@@ -241,7 +241,15 @@ class _PluginEnvironment:
     """
 
     def __init__(self, distributions):
-        self._dists = distributions
+        # Newest version first; a stable sort keeps scan order for equal versions.
+        self._dists = {
+            name: sorted(
+                dists,
+                key=lambda dist: deluge.common.VersionSplit(dist.version),
+                reverse=True,
+            )
+            for name, dists in distributions.items()
+        }
 
     def _normalise(self, name):
         return name.lower().replace('-', ' ').replace('_', ' ')

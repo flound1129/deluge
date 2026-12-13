@@ -144,3 +144,29 @@ def test_no_duplicate_plugins(fake_egg):
     )
     names = [n for n in pm.available_plugins if n == 'FakePlugin']
     assert len(names) == 1
+
+
+def _write_egg_dir(plugins_dir, version):
+    egg_info = plugins_dir / f'FakePlugin-{version}-py3.egg' / 'EGG-INFO'
+    egg_info.mkdir(parents=True)
+    (egg_info / 'PKG-INFO').write_text(
+        f'Metadata-Version: 1.0\nName: FakePlugin\nVersion: {version}\n'
+    )
+    (egg_info / 'entry_points.txt').write_text(
+        '[deluge.plugin.core]\nFakePlugin = fake_plugin:CorePlugin\n'
+    )
+
+
+@pytest.mark.parametrize('order', [('0.9', '0.10'), ('0.10', '0.9')])
+def test_scan_prefers_newest_version(tmp_path, order):
+    """The newest version is used, whichever plugin dir it is in."""
+    dirs = []
+    for idx, version in enumerate(order):
+        plugins_dir = tmp_path / f'plugins{idx}'
+        plugins_dir.mkdir()
+        _write_egg_dir(plugins_dir, version)
+        dirs.append(plugins_dir)
+
+    pm = PluginManagerBase('core.conf', 'deluge.plugin.core', plugin_dirs=dirs)
+    assert pm.available_plugins.count('FakePlugin') == 1
+    assert pm.pkg_env['FakePlugin'][0].version == '0.10'
